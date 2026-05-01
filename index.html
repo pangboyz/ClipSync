@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ClipSync — โพสต์ทุกที่ ครั้งเดียว</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #0d0d0d;
+  --white: #fafaf8;
+  --cream: #f5f3ee;
+  --mid: #e8e5df;
+  --muted: #9a9690;
+  --green: #1a6644;
+  --green-bg: #e8f5ee;
+  --amber-bg: #fdf4e3;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Sarabun', sans-serif; background: var(--cream); color: var(--black); min-height: 100vh; font-size: 15px; line-height: 1.5; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(245,243,238,0.93); backdrop-filter: blur(12px);
+  padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--mid);
+}
+.logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; letter-spacing: -0.5px; }
+.logo span { color: var(--muted); font-weight: 400; }
+.step-dots { display: flex; gap: 6px; align-items: center; }
+.sdot { width: 7px; height: 7px; border-radius: 50%; background: var(--mid); transition: all 0.3s; }
+.sdot.active { background: var(--black); width: 20px; border-radius: 4px; }
+.sdot.done { background: var(--green); }
+
+.main { padding: 20px 20px 110px; max-width: 540px; margin: 0 auto; }
+
+.sec-label {
+  font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+}
+.sec-label::after { content:''; flex:1; height:1px; background: var(--mid); }
+
+/* UPLOAD */
+.upload-zone {
+  background: var(--white); border: 1.5px dashed var(--mid);
+  border-radius: var(--radius); padding: 32px 20px; text-align: center;
+  cursor: pointer; transition: all 0.2s;
+}
+.upload-zone.dragover { border-color: var(--black); background: #f0efe9; }
+.upload-icon-wrap {
+  width: 52px; height: 52px; background: var(--cream); border-radius: 14px;
+  display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
+}
+.upload-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.upload-sub { font-size: 13px; color: var(--muted); }
+.upload-btn-sm {
+  display: inline-block; margin-top: 14px;
+  background: var(--black); color: var(--white);
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+  padding: 10px 24px; border-radius: 30px; border: none; cursor: pointer;
+}
+#fileInput { display: none; }
+
+.video-wrap { position: relative; background: #111; border-radius: var(--radius); overflow: hidden; aspect-ratio: 9/16; max-height: 320px; }
+.video-wrap video { width:100%; height:100%; object-fit:cover; display:block; }
+.video-overlay {
+  position: absolute; inset:0;
+  background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 50%);
+  padding:14px; display:flex; flex-direction:column; justify-content:flex-end;
+}
+.video-filename { font-family:'Syne',sans-serif; font-size:13px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.video-filesize { font-size:11px; color:rgba(255,255,255,0.6); margin-top:2px; }
+.video-remove {
+  position:absolute; top:10px; right:10px;
+  width:30px; height:30px; border-radius:50%;
+  background:rgba(0,0,0,0.5); border:none; color:#fff; font-size:18px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+}
+
+.plat-thumbs { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
+.pt { border-radius:10px; overflow:hidden; aspect-ratio:1; background:#111; position:relative; }
+.pt video { width:100%; height:100%; object-fit:cover; }
+.pt-label {
+  position:absolute; bottom:0; left:0; right:0;
+  padding:4px; text-align:center; font-size:9px; font-weight:600;
+  font-family:'Syne',sans-serif; background:rgba(0,0,0,0.5); color:#fff; letter-spacing:0.05em;
+}
+
+/* CARDS */
+.card {
+  background: var(--white); border-radius: var(--radius);
+  border: 1px solid var(--mid); margin-bottom: 2px;
+}
+.card-pad { padding: 16px; }
+.card label {
+  font-family:'Syne',sans-serif; font-size:11px; font-weight:600;
+  color:var(--muted); display:block; margin-bottom:8px;
+  text-transform:uppercase; letter-spacing:0.07em;
+}
+.card input, .card textarea {
+  width:100%; border:none; outline:none; background:transparent;
+  font-family:'Sarabun',sans-serif; font-size:15px; color:var(--black); resize:none;
+}
+.card textarea { min-height:80px; line-height:1.6; }
+.card input::placeholder, .card textarea::placeholder { color:var(--muted); }
+
+.card-top { border-radius: var(--radius) var(--radius) 0 0; }
+.card-mid { border-radius: 0; border-top: none; }
+.card-bot { border-radius: 0 0 var(--radius) var(--radius); border-top: none; }
+
+/* STYLE CHIPS */
+.chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.chip {
+  padding:7px 14px; border-radius:30px; border:1px solid var(--mid);
+  font-size:13px; cursor:pointer; background:var(--white); color:var(--black);
+  transition:all 0.15s; font-family:'Sarabun',sans-serif; white-space:nowrap;
+}
+.chip.active { background:var(--black); color:var(--white); border-color:var(--black); }
+
+/* GEN BTN */
+.gen-btn {
+  width:100%; padding:15px; background:var(--black); color:var(--white);
+  border:none; border-radius:var(--radius);
+  font-family:'Syne',sans-serif; font-size:15px; font-weight:700;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:opacity 0.2s; margin-bottom:10px;
+}
+.gen-btn:active { opacity:0.75; }
+.gen-btn:disabled { opacity:0.4; cursor:not-allowed; }
+.spinner { width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.7s linear infinite; flex-shrink:0; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* CAPTION CARD */
+.cap-card { background:var(--white); border-radius:var(--radius); border:1px solid var(--mid); overflow:hidden; margin-bottom:10px; }
+.cap-tabs { display:flex; border-bottom:1px solid var(--mid); overflow-x:auto; scrollbar-width:none; }
+.cap-tabs::-webkit-scrollbar { display:none; }
+.cap-tab {
+  padding:10px 16px; font-size:12px; font-family:'Syne',sans-serif; font-weight:600;
+  white-space:nowrap; cursor:pointer; color:var(--muted);
+  border-bottom:2px solid transparent; transition:all 0.15s;
+}
+.cap-tab.active { color:var(--black); border-bottom-color:var(--black); }
+.cap-body { padding:14px 16px; }
+.cap-text { font-size:14px; line-height:1.7; color:var(--black); min-height:60px; outline:none; white-space:pre-wrap; word-break:break-word; }
+.cap-actions { display:flex; gap:8px; padding:10px 16px; border-top:1px solid var(--mid); }
+.cap-btn {
+  flex:1; padding:10px; border:1px solid var(--mid); border-radius:var(--radius-sm);
+  font-family:'Syne',sans-serif; font-size:12px; font-weight:600;
+  background:transparent; color:var(--black); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:6px; transition:all 0.15s;
+}
+.cap-btn:active { background:var(--cream); }
+.cap-btn.copied { background:var(--green-bg); color:var(--green); border-color:var(--green); }
+
+/* HASHTAG */
+.hash-wrap { display:flex; flex-wrap:wrap; gap:7px; padding:12px 16px; min-height:50px; align-items:center; }
+.hash-tag { display:inline-flex; align-items:center; gap:4px; padding:5px 12px; border-radius:20px; background:var(--cream); border:1px solid var(--mid); font-size:13px; }
+.hash-x { width:16px; height:16px; border-radius:50%; background:var(--mid); border:none; cursor:pointer; font-size:10px; display:flex; align-items:center; justify-content:center; color:var(--black); flex-shrink:0; }
+.hash-input { border:none; outline:none; background:transparent; font-family:'Sarabun',sans-serif; font-size:14px; color:var(--black); min-width:100px; flex:1; }
+.hash-input::placeholder { color:var(--muted); }
+.hash-copy-btn {
+  margin:0 16px 12px; padding:9px; border:1px solid var(--mid);
+  border-radius:var(--radius-sm); background:transparent;
+  font-family:'Syne',sans-serif; font-size:12px; font-weight:600;
+  cursor:pointer; color:var(--black); width:calc(100% - 32px); transition:all 0.15s;
+}
+.hash-copy-btn.copied { background:var(--green-bg); color:var(--green); border-color:var(--green); }
+
+/* PLATFORM SELECT */
+.plat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.plat-card {
+  background:var(--white); border:1.5px solid var(--mid); border-radius:var(--radius);
+  padding:14px; cursor:pointer; transition:all 0.15s; position:relative; overflow:hidden;
+}
+.plat-card.selected { border-color:var(--black); background:var(--cream); }
+.plat-card.selected::after {
+  content:'✓'; position:absolute; top:8px; right:10px;
+  width:20px; height:20px; background:var(--black); color:var(--white);
+  border-radius:50%; font-size:11px; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+}
+.plat-icon { width:36px; height:36px; border-radius:10px; margin-bottom:8px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.plat-name { font-family:'Syne',sans-serif; font-size:14px; font-weight:700; margin-bottom:2px; }
+.plat-note { font-size:11px; color:var(--muted); line-height:1.4; }
+.bg-tt { background:#e0e0e0; }
+.bg-ig { background:#fde8f5; }
+.bg-fb { background:#dde8f8; }
+.bg-yt { background:#ffe0e0; }
+
+/* POST LIST */
+.post-list { display:flex; flex-direction:column; gap:8px; }
+.post-row {
+  background:var(--white); border:1px solid var(--mid); border-radius:var(--radius);
+  padding:14px 16px; display:flex; align-items:center; gap:12px;
+}
+.post-row-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.post-row-info { flex:1; }
+.post-row-name { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; }
+.post-row-desc { font-size:12px; color:var(--muted); margin-top:1px; }
+.post-btn { padding:10px 16px; border-radius:30px; font-family:'Syne',sans-serif; font-size:12px; font-weight:700; border:none; cursor:pointer; white-space:nowrap; transition:all 0.15s; flex-shrink:0; }
+.post-btn.go { background:var(--black); color:var(--white); }
+.post-btn.go:active { opacity:0.75; }
+.post-btn.done { background:var(--green-bg); color:var(--green); }
+
+/* COPY ALL */
+.copy-all {
+  width:100%; padding:14px; background:var(--cream); color:var(--black);
+  border:1.5px solid var(--mid); border-radius:var(--radius);
+  font-family:'Syne',sans-serif; font-size:14px; font-weight:700;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;
+  margin-bottom:10px; transition:all 0.15s;
+}
+.copy-all.copied { background:var(--green-bg); border-color:var(--green); color:var(--green); }
+
+/* CHECKLIST */
+.checklist { background:var(--white); border:1px solid var(--mid); border-radius:var(--radius); padding:14px 16px; }
+.checklist-title { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; margin-bottom:10px; }
+.cl-item { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--cream); font-size:13px; }
+.cl-item:last-child { border-bottom:none; }
+.cl-box { width:20px; height:20px; border-radius:6px; border:1.5px solid var(--mid); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all 0.15s; }
+.cl-box.checked { background:var(--green); border-color:var(--green); color:#fff; font-size:11px; }
+.cl-plat { flex:1; }
+.cl-status { font-size:11px; color:var(--muted); }
+.cl-status.posted { color:var(--green); font-weight:600; }
+
+/* PROGRESS */
+.prog-wrap { margin-top:12px; }
+.prog-label { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px; }
+.prog-bar { height:4px; background:var(--mid); border-radius:4px; overflow:hidden; }
+.prog-fill { height:100%; background:var(--black); border-radius:4px; transition:width 0.5s ease; width:0%; }
+
+/* TIP */
+.tip { background:var(--amber-bg); border:1px solid #e8d5a3; border-radius:var(--radius-sm); padding:11px 14px; font-size:12px; color:#7a5a1a; line-height:1.5; display:flex; gap:8px; align-items:flex-start; margin-bottom:12px; }
+
+/* FAB */
+.fab-wrap { position:fixed; bottom:0; left:0; right:0; padding:12px 20px 24px; background:rgba(245,243,238,0.95); backdrop-filter:blur(12px); border-top:1px solid var(--mid); z-index:40; }
+.fab-inner { max-width:540px; margin:0 auto; }
+.fab { width:100%; padding:16px; background:var(--black); color:var(--white); border:none; border-radius:var(--radius); font-family:'Syne',sans-serif; font-size:16px; font-weight:800; cursor:pointer; letter-spacing:0.03em; transition:opacity 0.2s; }
+.fab:active { opacity:0.75; }
+.fab:disabled { opacity:0.35; cursor:not-allowed; }
+.fab-sub { font-size:11px; color:var(--muted); text-align:center; margin-top:6px; }
+
+/* OR ROW */
+.or-row { text-align:center; font-size:12px; color:var(--muted); padding:8px 0; }
+.or-row button { background:none; border:none; font-family:'Sarabun',sans-serif; font-size:12px; color:var(--muted); text-decoration:underline; cursor:pointer; margin-left:4px; }
+
+/* TOAST */
+.toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:var(--black); color:var(--white); padding:10px 20px; border-radius:30px; font-family:'Syne',sans-serif; font-size:13px; font-weight:600; z-index:999; opacity:0; pointer-events:none; transition:opacity 0.3s; white-space:nowrap; }
+.toast.show { opacity:1; }
+
+.space { height:16px; }
+.space-lg { height:24px; }
+@media(max-width:380px) { .plat-grid { gap:8px; } .plat-card { padding:12px; } .plat-name { font-size:13px; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Clip<span>Sync</span></div>
+  <div class="step-dots">
+    <div class="sdot active" id="d1"></div>
+    <div class="sdot" id="d2"></div>
+    <div class="sdot" id="d3"></div>
+    <div class="sdot" id="d4"></div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ── 01 UPLOAD ── -->
+  <div class="sec-label">01 อัปโหลดคลิป</div>
+
+  <div class="upload-zone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon-wrap">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+      </svg>
+    </div>
+    <div class="upload-title">แตะเพื่อเลือกคลิป</div>
+    <div class="upload-sub">MP4, MOV, AVI — ไม่เกิน 4 GB</div>
+    <button class="upload-btn-sm" type="button">เลือกไฟล์</button>
+    <input type="file" id="fileInput" accept="video/*">
+  </div>
+
+  <div id="videoSection" style="display:none">
+    <div class="video-wrap">
+      <video id="vidPrev" autoplay muted loop playsinline></video>
+      <div class="video-overlay">
+        <div class="video-filename" id="vName"></div>
+        <div class="video-filesize" id="vSize"></div>
+      </div>
+      <button class="video-remove" type="button" onclick="removeVideo()">×</button>
+    </div>
+    <div class="space"></div>
+    <div class="plat-thumbs">
+      <div class="pt"><video class="ptv" autoplay muted loop playsinline></video><div class="pt-label">TikTok</div></div>
+      <div class="pt"><video class="ptv" autoplay muted loop playsinline></video><div class="pt-label">Instagram</div></div>
+      <div class="pt"><video class="ptv" autoplay muted loop playsinline></video><div class="pt-label">Facebook</div></div>
+      <div class="pt"><video class="ptv" autoplay muted loop playsinline></video><div class="pt-label">YouTube</div></div>
+    </div>
+  </div>
+
+  <div class="space-lg"></div>
+
+  <!-- ── 02 CAPTION ── -->
+  <div class="sec-label">02 Caption & Hashtag</div>
+
+  <div class="card card-top card-pad">
+    <label>คลิปนี้เกี่ยวกับอะไร?</label>
+    <input type="text" id="topicInput" placeholder="เช่น รีวิวร้านอาหารสุขุมวิท, สอน Excel เบื้องต้น..." maxlength="200">
+  </div>
+  <div class="card card-bot card-pad" style="border-top:none; border-radius:0 0 var(--radius) var(--radius)">
+    <label>สไตล์ caption</label>
+    <div class="chips">
+      <div class="chip active" data-s="genz" onclick="pickStyle(this)">GenZ 🔥</div>
+      <div class="chip" data-s="chill" onclick="pickStyle(this)">Chill 😌</div>
+      <div class="chip" data-s="pro" onclick="pickStyle(this)">Professional</div>
+      <div class="chip" data-s="funny" onclick="pickStyle(this)">ตลก 😂</div>
+      <div class="chip" data-s="short" onclick="pickStyle(this)">สั้นกระชับ</div>
+    </div>
+  </div>
+
+  <div class="space"></div>
+
+  <button class="gen-btn" id="genBtn" type="button" onclick="doGenerate()">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+    Generate Caption ด้วย AI
+  </button>
+
+  <div id="captionBlock" style="display:none">
+    <div class="cap-card">
+      <div class="cap-tabs" id="capTabs">
+        <div class="cap-tab active" data-p="tiktok" onclick="switchTab(this)">TikTok</div>
+        <div class="cap-tab" data-p="instagram" onclick="switchTab(this)">Instagram</div>
+        <div class="cap-tab" data-p="facebook" onclick="switchTab(this)">Facebook</div>
+        <div class="cap-tab" data-p="youtube" onclick="switchTab(this)">YouTube</div>
+      </div>
+      <div class="cap-body">
+        <div class="cap-text" id="capText" contenteditable="true" spellcheck="false"></div>
+      </div>
+      <div class="cap-actions">
+        <button class="cap-btn" type="button" id="copyCap" onclick="copyCurrentCap()">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy
+        </button>
+        <button class="cap-btn" type="button" onclick="doRegen()">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+          Regen
+        </button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0; margin-bottom:10px;">
+      <div style="padding:12px 16px 6px"><label># Hashtag</label></div>
+      <div class="hash-wrap" id="hashWrap" onclick="document.getElementById('hashIn').focus()">
+        <input class="hash-input" id="hashIn" placeholder="พิมพ์ hashtag แล้วกด Enter..." onkeydown="addTag(event,'hashIn','tags','hashWrap')">
+      </div>
+      <button class="hash-copy-btn" type="button" id="cpHash" onclick="copyTags('tags','cpHash')">คัดลอก Hashtag ทั้งหมด</button>
+    </div>
+  </div>
+
+  <div class="or-row" id="orRow" style="display:none">
+    — หรือ —
+    <button type="button" onclick="toggleManual()">พิมพ์ caption เอง</button>
+  </div>
+
+  <div id="manualBlock" style="display:none">
+    <div class="card card-pad" style="margin-bottom:2px">
+      <label>Caption (พิมพ์เอง)</label>
+      <textarea id="manualCap" placeholder="เขียน caption ที่นี่..." oninput="this.nextElementSibling.textContent=this.value.length+' ตัวอักษร'; updateFab();"></textarea>
+      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px">0 ตัวอักษร</div>
+    </div>
+    <div class="card" style="padding:0; margin-bottom:10px;">
+      <div style="padding:12px 16px 6px"><label># Hashtag</label></div>
+      <div class="hash-wrap" id="hashWrap2" onclick="document.getElementById('hashIn2').focus()">
+        <input class="hash-input" id="hashIn2" placeholder="พิมพ์ hashtag แล้วกด Enter..." onkeydown="addTag(event,'hashIn2','tags2','hashWrap2')">
+      </div>
+      <button class="hash-copy-btn" type="button" id="cpHash2" onclick="copyTags('tags2','cpHash2')">คัดลอก Hashtag ทั้งหมด</button>
+    </div>
+  </div>
+
+  <div class="space-lg"></div>
+
+  <!-- ── 03 PLATFORMS ── -->
+  <div class="sec-label">03 เลือกช่องทาง</div>
+  <div class="plat-grid">
+    <div class="plat-card selected" data-k="tiktok" onclick="togglePlat(this)">
+      <div class="plat-icon bg-tt">🎵</div>
+      <div class="plat-name">TikTok</div>
+      <div class="plat-note">เปิดหน้า upload + caption copy</div>
+    </div>
+    <div class="plat-card selected" data-k="instagram" onclick="togglePlat(this)">
+      <div class="plat-icon bg-ig">📸</div>
+      <div class="plat-name">Instagram</div>
+      <div class="plat-note">Creator Studio + caption copy</div>
+    </div>
+    <div class="plat-card selected" data-k="facebook" onclick="togglePlat(this)">
+      <div class="plat-icon bg-fb">👥</div>
+      <div class="plat-name">Facebook</div>
+      <div class="plat-note">เปิดหน้าโพสต์ + text copy</div>
+    </div>
+    <div class="plat-card selected" data-k="youtube" onclick="togglePlat(this)">
+      <div class="plat-icon bg-yt">▶️</div>
+      <div class="plat-name">YouTube</div>
+      <div class="plat-note">YouTube Studio + desc copy</div>
+    </div>
+  </div>
+
+  <div class="space-lg"></div>
+
+  <!-- ── 04 POST ── -->
+  <div class="sec-label" id="sec4" style="display:none">04 โพสต์เลย!</div>
+  <div id="postBlock" style="display:none">
+
+    <div class="tip">
+      <span>💡</span>
+      <span>Caption ถูก copy ให้อัตโนมัติ กดปุ่มเปิดแต่ละแพลตฟอร์ม → อัปไฟล์ → <b>Ctrl+V</b> paste → กด Post ได้เลย</span>
+    </div>
+
+    <button class="copy-all" type="button" id="cpAll" onclick="copyAll()">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      Copy Caption + Hashtag ทั้งหมด
+    </button>
+
+    <div class="post-list" id="postList"></div>
+
+    <div class="space"></div>
+
+    <div class="checklist">
+      <div class="checklist-title">เช็กลิสต์การโพสต์</div>
+      <div id="clItems"></div>
+      <div class="prog-wrap">
+        <div class="prog-label"><span>โพสต์แล้ว</span><span id="progTxt">0 / 0</span></div>
+        <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div class="fab-wrap">
+  <div class="fab-inner">
+    <button class="fab" type="button" id="fabBtn" onclick="fabClick()" disabled>เลือกคลิปก่อน 📁</button>
+    <div class="fab-sub" id="fabSub">อัปโหลดวิดีโอด้านบนเพื่อเริ่ม</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ──────────────────────────────────────────────
+let vidFile = null;
+let capStyle = 'genz';
+let caps = { tiktok:'', instagram:'', facebook:'', youtube:'' };
+let tags = [], tags2 = [];
+let selPlats = new Set(['tiktok','instagram','facebook','youtube']);
+let postedPlats = new Set();
+let curTab = 'tiktok';
+let hasGenerated = false;
+
+const PLAT = {
+  tiktok:    { name:'TikTok',    icon:'🎵', bg:'bg-tt', url:'https://www.tiktok.com/upload',                    hint:'เปิดหน้า upload TikTok' },
+  instagram: { name:'Instagram', icon:'📸', bg:'bg-ig', url:'https://www.instagram.com/reels/create/',          hint:'เปิด Instagram Reels upload' },
+  facebook:  { name:'Facebook',  icon:'👥', bg:'bg-fb', url:'https://www.facebook.com/',                        hint:'เปิด Facebook (โพสต์วิดีโอ)' },
+  youtube:   { name:'YouTube',   icon:'▶️', bg:'bg-yt', url:'https://studio.youtube.com/',                      hint:'เปิด YouTube Studio' },
+};
+
+const STYLE_LABEL = {
+  genz:  'สไตล์ Gen Z ไทย ใช้ภาษาวัยรุ่น คำสแลงเท่ๆ เช่น "ปังมาก" "โอ้โห" "ไม่ปังไม่พูด" "สุดๆ" มีอิโมจิเยอะ สนุก',
+  chill: 'สไตล์ chill ชิลล์ เป็นกันเอง อบอุ่น มีอิโมจิพอดี ไม่เป็นทางการ',
+  pro:   'สไตล์ professional สุภาพ น่าเชื่อถือ ให้ข้อมูล มีโครงสร้างชัดเจน',
+  funny: 'สไตล์ตลกขบขัน มีมุกไทยๆ อิโมจิตลก ดูสนุก lighthearted',
+  short: 'สั้นมากๆ กระชับ ตรงประเด็น ไม่เกิน 2 บรรทัด ใช้ภาษาวัยรุ่นได้',
+};
+
+// ─── FILE ───────────────────────────────────────────────
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) loadVid(e.target.files[0]);
+});
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files[0]) loadVid(e.dataTransfer.files[0]); });
+
+function loadVid(f) {
+  vidFile = f;
+  const url = URL.createObjectURL(f);
+  document.getElementById('vidPrev').src = url;
+  document.querySelectorAll('.ptv').forEach(v => { v.src = url; });
+  document.getElementById('vName').textContent = f.name;
+  document.getElementById('vSize').textContent = (f.size/1024/1024).toFixed(1) + ' MB';
+  dz.style.display = 'none';
+  document.getElementById('videoSection').style.display = 'block';
+  setDots(1); updateFab();
+}
+
+function removeVideo() {
+  vidFile = null;
+  document.getElementById('fileInput').value = '';
+  dz.style.display = 'block';
+  document.getElementById('videoSection').style.display = 'none';
+  setDots(0); updateFab();
+}
+
+// ─── STYLE ──────────────────────────────────────────────
+function pickStyle(el) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active'); capStyle = el.dataset.s;
+}
+
+// ─── GENERATE ───────────────────────────────────────────
+async function doGenerate() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) { showToast('ใส่หัวข้อคลิปก่อนนะ 🙏'); return; }
+  const btn = document.getElementById('genBtn');
+  btn.innerHTML = '<div class="spinner"></div> กำลัง Generate...';
+  btn.disabled = true;
+
+  const prompt = `สร้าง caption สำหรับ social media โพสต์วิดีโอเรื่อง "${topic}"
+สไตล์: ${STYLE_LABEL[capStyle]}
+
+ตอบกลับเป็น JSON เท่านั้น ไม่มีข้อความอื่น:
+{"tiktok":"caption TikTok สั้นๆ เน้นอิโมจิ ไม่เกิน 150 ตัวอักษร","instagram":"caption IG กลางๆ มี emoji 150-250 ตัวอักษร","facebook":"caption FB เป็นกันเอง ยาวหน่อย 200-400 ตัวอักษร","youtube":"YouTube description ยาวกว่าเพื่อน มี bullet points 300-500 ตัวอักษร","hashtags":["tag1","tag2","tag3","tag4","tag5","tag6","tag7","tag8"]}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, messages:[{role:'user',content:prompt}] })
+    });
+    const data = await res.json();
+    const raw = data.content.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim();
+    const p = JSON.parse(raw);
+    caps = { tiktok:p.tiktok||'', instagram:p.instagram||'', facebook:p.facebook||'', youtube:p.youtube||'' };
+    tags = p.hashtags || [];
+  } catch(e) {
+    const fb = mockCap(topic);
+    caps = fb.caps; tags = fb.tags;
+  }
+
+  renderTags('tags','hashWrap','hashIn');
+  document.getElementById('captionBlock').style.display = 'block';
+  switchTab(document.querySelector('.cap-tab[data-p="tiktok"]'));
+  document.getElementById('orRow').style.display = 'block';
+  hasGenerated = true; setDots(2); updateFab();
+
+  btn.innerHTML = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg> Generate Caption ด้วย AI';
+  btn.disabled = false;
+}
+
+function mockCap(topic) {
+  const es = { genz:'🔥💅✨', chill:'😌🌿', pro:'📌✅', funny:'😂🤣', short:'⚡' };
+  const e = es[capStyle]||'✨';
+  return {
+    caps: {
+      tiktok:`${e} ${topic} ปังมากๆ มาดูกันได้เลย! 🫶 #fyp`,
+      instagram:`${topic} ${e}\n\nมาแชร์ให้ทุกคนได้ดูกันนะคะ หวังว่าจะเป็นประโยชน์ค่ะ 💕`,
+      facebook:`สวัสดีครับ! วันนี้มาแชร์เรื่อง ${topic} ${e}\n\nทำมาแล้วรู้สึกดีมากเลย อยากให้ทุกคนได้ลองดูบ้าง ถ้าชอบอย่าลืมกดไลค์ กดแชร์ด้วยนะครับ 🙏`,
+      youtube:`${topic} — วิดีโอนี้จะพาไปดูแบบละเอียด เหมาะสำหรับทุกคน\n\n📌 สิ่งที่จะได้:\n- เข้าใจ${topic}อย่างครบถ้วน\n- นำไปใช้งานได้จริง\n\n🔔 กด Subscribe เพื่อไม่พลาดคลิปใหม่ๆ`,
+    },
+    tags: [topic.split(' ')[0]||'คอนเทนต์','creator','viral','ไทย','trending','fyp','foryou','content'],
+  };
+}
+
+async function doRegen() {
+  document.getElementById('captionBlock').style.display = 'none';
+  hasGenerated = false; await doGenerate();
+}
+
+function switchTab(el) {
+  document.querySelectorAll('.cap-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active'); curTab = el.dataset.p;
+  const ct = document.getElementById('capText');
+  ct.textContent = caps[curTab];
+}
+
+// ─── COPY ────────────────────────────────────────────────
+function copyCurrentCap() {
+  const text = document.getElementById('capText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyCap');
+    btn.classList.add('copied'); btn.innerHTML = '✓ Copied!';
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy'; }, 2000);
+  });
+}
+
+function buildFull(platKey) {
+  const cap = hasGenerated ? (caps[platKey] || caps[curTab]) : (document.getElementById('manualCap')?.value||'');
+  const tagArr = tags.length ? tags : tags2;
+  const hashStr = tagArr.map(t=>'#'+t).join(' ');
+  return cap + (hashStr ? '\n\n'+hashStr : '');
+}
+
+function copyAll() {
+  navigator.clipboard.writeText(buildFull(curTab)).then(() => {
+    const btn = document.getElementById('cpAll');
+    btn.classList.add('copied'); btn.innerHTML = '✓ Copied! พร้อม Paste ได้เลย';
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy Caption + Hashtag ทั้งหมด'; }, 2500);
+    showToast('✓ Copy แล้ว! ไป Paste ได้เลย');
+  });
+}
+
+// ─── HASHTAGS ────────────────────────────────────────────
+function renderTags(arr, wrapId, inputId) {
+  const list = window[arr];
+  const wrap = document.getElementById(wrapId);
+  const input = document.getElementById(inputId);
+  wrap.querySelectorAll('.hash-tag').forEach(e=>e.remove());
+  list.forEach((tag,i) => {
+    const span = document.createElement('span');
+    span.className='hash-tag';
+    span.innerHTML=`#${tag}<button class="hash-x" type="button" onclick="removeTag('${arr}','${wrapId}','${inputId}',${i})">×</button>`;
+    wrap.insertBefore(span, input);
+  });
+}
+
+function addTag(e, inputId, arrName, wrapId) {
+  if (e.key==='Enter'||e.key===',') {
+    e.preventDefault();
+    const val = e.target.value.trim().replace(/^#/,'').replace(/\s/g,'_');
+    if (!val) return;
+    window[arrName].push(val); e.target.value='';
+    renderTags(arrName, wrapId, inputId);
+  }
+}
+
+function removeTag(arrName, wrapId, inputId, i) {
+  window[arrName].splice(i,1); renderTags(arrName, wrapId, inputId);
+}
+
+function copyTags(arrName, btnId) {
+  const str = window[arrName].map(t=>'#'+t).join(' ');
+  navigator.clipboard.writeText(str).then(() => {
+    const btn = document.getElementById(btnId);
+    btn.classList.add('copied'); btn.textContent='✓ Copied!';
+    setTimeout(() => { btn.classList.remove('copied'); btn.textContent='คัดลอก Hashtag ทั้งหมด'; }, 2000);
+  });
+}
+
+function toggleManual() {
+  const el = document.getElementById('manualBlock');
+  el.style.display = el.style.display==='none'?'block':'none';
+}
+
+// ─── PLATFORMS ───────────────────────────────────────────
+function togglePlat(card) {
+  const k = card.dataset.k;
+  if (selPlats.has(k)) { selPlats.delete(k); card.classList.remove('selected'); }
+  else { selPlats.add(k); card.classList.add('selected'); }
+  updateFab();
+}
+
+// ─── FAB ─────────────────────────────────────────────────
+function updateFab() {
+  const fab = document.getElementById('fabBtn');
+  const sub = document.getElementById('fabSub');
+  const manCap = document.getElementById('manualCap')?.value||'';
+  if (!vidFile) {
+    fab.disabled=true; fab.textContent='เลือกคลิปก่อน 📁';
+    sub.textContent='อัปโหลดวิดีโอด้านบนเพื่อเริ่ม';
+  } else if (!hasGenerated && !manCap) {
+    fab.disabled=false; fab.textContent='Generate Caption ✨';
+    sub.textContent='หรือกรอก caption เองก็ได้';
+  } else {
+    fab.disabled=selPlats.size===0;
+    fab.textContent=`โพสต์เลย! (${selPlats.size} ช่องทาง) 🚀`;
+    sub.textContent='จะเปิดแต่ละแพลตฟอร์มให้ทีละอัน';
+  }
+}
+
+function fabClick() {
+  if (!vidFile) return;
+  const manCap = document.getElementById('manualCap')?.value||'';
+  if (!hasGenerated && !manCap) { doGenerate(); return; }
+  buildPostBlock();
+  document.getElementById('sec4').style.display='flex';
+  document.getElementById('postBlock').style.display='block';
+  setDots(3);
+  setTimeout(() => document.getElementById('sec4').scrollIntoView({behavior:'smooth',block:'start'}), 100);
+}
+
+// ─── POST BLOCK ──────────────────────────────────────────
+function buildPostBlock() {
+  const list = document.getElementById('postList');
+  const cl = document.getElementById('clItems');
+  list.innerHTML=''; cl.innerHTML='';
+  Array.from(selPlats).forEach(k => {
+    const p = PLAT[k];
+    const row = document.createElement('div'); row.className='post-row'; row.id='pr-'+k;
+    row.innerHTML=`<div class="post-row-icon ${p.bg}">${p.icon}</div><div class="post-row-info"><div class="post-row-name">${p.name}</div><div class="post-row-desc">${p.hint}</div></div><button class="post-btn go" type="button" onclick="openPlat('${k}')">เปิด →</button>`;
+    list.appendChild(row);
+    const item = document.createElement('div'); item.className='cl-item';
+    item.innerHTML=`<div class="cl-box" id="clb-${k}" onclick="tickPlat('${k}')"></div><div class="cl-plat">${p.icon} ${p.name}</div><div class="cl-status" id="cls-${k}">รอโพสต์</div>`;
+    cl.appendChild(item);
+  });
+  updateProg();
+}
+
+function openPlat(k) {
+  navigator.clipboard.writeText(buildFull(k)).catch(()=>{});
+  showToast(`✓ Copy caption แล้ว! ไป ${PLAT[k].name} ได้เลย`);
+  setTimeout(()=>window.open(PLAT[k].url,'_blank'), 300);
+}
+
+function tickPlat(k) {
+  const box=document.getElementById('clb-'+k), st=document.getElementById('cls-'+k);
+  const btn=document.querySelector(`#pr-${k} .post-btn`);
+  if (postedPlats.has(k)) {
+    postedPlats.delete(k); box.classList.remove('checked'); box.textContent='';
+    st.classList.remove('posted'); st.textContent='รอโพสต์';
+    if(btn){btn.className='post-btn go'; btn.textContent='เปิด →';}
+  } else {
+    postedPlats.add(k); box.classList.add('checked'); box.textContent='✓';
+    st.classList.add('posted'); st.textContent='โพสต์แล้ว ✓';
+    if(btn){btn.className='post-btn done'; btn.textContent='✓ Done';}
+  }
+  updateProg();
+}
+
+function updateProg() {
+  const tot=selPlats.size, done=postedPlats.size;
+  document.getElementById('progTxt').textContent=`${done} / ${tot}`;
+  document.getElementById('progFill').style.width=tot?(done/tot*100)+'%':'0%';
+  if(done===tot&&tot>0) { showToast('🎉 โพสต์ครบทุกช่องทางแล้ว!'); setDots(4); }
+}
+
+// ─── UTILS ───────────────────────────────────────────────
+function setDots(n) {
+  for(let i=1;i<=4;i++) {
+    const d=document.getElementById('d'+i);
+    d.className='sdot'+(i<n?' done':i===n?' active':'');
+  }
+}
+let toastT;
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+updateFab();
+</script>
+</body>
+</html>
